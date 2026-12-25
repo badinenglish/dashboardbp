@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#174A7C">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Beli Putus">
+    <meta name="referrer" content="no-referrer">
+    <title>Dashboard Beli Putus</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #E6F0FA;          /* Ice Blue 60% */
+            --surface: #F3F8FD;
+            --ink: #174A7C;         /* Ocean 30% */
+            --ink-deep: #0F3258;
+            --muted: #5F7FA0;
+            --primary: #174A7C;
+            --primary-dark: #0F3258;
+            --accent: #2FD3A0;      /* Aqua Green 10% */
+            --accent-dark: #1FA67D;
+            --ok: #1FA67D;
+            --warn: #E3A94A;
+            --bad: #D9656E;
+            --info: #174A7C;
+            --head: #D3E5F6;
+            --navy: 15, 50, 88;     /* rgb untuk bayangan navy */
+            --shadow-d: rgba(15, 50, 88, 0.30);
+            --shadow-l: #FFFFFF;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: linear-gradient(160deg, #E6F0FA 0%, #D9E8F6 100%);
+            background-attachment: fixed;
+            color: var(--ink);
+            padding: 20px;
+            margin: 0;
+        }
+        .card {
+            background-color: var(--surface);
+            border-radius: 28px;
+            padding: 24px;
+            border: 2px solid rgba(var(--navy), 0.10);
+            box-shadow: 0 14px 32px rgba(var(--navy), 0.28), 0 3px 0 rgba(var(--navy), 0.18);
+            margin: 0 auto 28px auto;
+            max-width: 1100px;
+        }
+        h2 {
+            color: var(--ink); text-align: center; margin: 4px 0 22px 0;
+            font-size: 1.9rem; font-weight: 800; letter-spacing: -0.8px; color: var(--ink);
+        }
+        h2 .dot { color: var(--accent); }
+        label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 0.95rem; color: var(--ink); }
+
+        select, input[type="text"] {
+            display: block; width: 100%; padding: 13px 16px; margin-bottom: 20px;
+            border: 2px solid #BCD4EC; border-radius: 16px; font-size: 0.95rem;
+            font-family: inherit; font-weight: 600; color: var(--ink); background-color: #fff;
+            box-shadow: 0 4px 10px rgba(var(--navy), 0.10);
+            outline: none; transition: box-shadow 0.2s;
+        }
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent); box-shadow: 0 0 0 4px rgba(47,211,160,0.35);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #235E98 0%, var(--primary) 100%);
+            color: #fff; font-family: inherit; font-size: 1.05rem; font-weight: 800;
+            letter-spacing: 0.3px; width: 100%; padding: 15px; border: none;
+            border-radius: 16px; cursor: pointer; transition: all 0.12s;
+            box-shadow: 0 6px 0 var(--primary-dark), 0 14px 24px rgba(var(--navy), 0.35);
+        }
+        .btn-primary:hover { filter: brightness(1.05); }
+        .btn-primary:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--primary-dark), 0 3px 8px rgba(var(--navy), 0.3); }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #5BE3BC 0%, var(--accent) 100%);
+            color: var(--ink-deep); font-family: inherit; font-size: 0.95rem; font-weight: 800;
+            padding: 12px 22px; border: none; border-radius: 14px; cursor: pointer;
+            margin-bottom: 16px; display: inline-block; transition: all 0.12s;
+            box-shadow: 0 5px 0 var(--accent-dark), 0 10px 18px rgba(var(--navy), 0.28);
+        }
+        .btn-secondary:hover { filter: brightness(1.05); }
+        .btn-secondary:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-dark), 0 3px 8px rgba(var(--navy), 0.25); }
+
+        .search-container {
+            background-color: #fff; padding: 18px; border-radius: 20px; margin-bottom: 22px;
+            border: 2px dashed #BCD4EC;
+        }
+
+        .load-status { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin: -12px 0 18px 4px; min-height: 1.1em; }
+        .load-status.err { color: var(--bad); }
+
+        /* ---------- Profil MD ---------- */
+        .profile-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+        .profile-head .chip {
+            background: var(--accent); color: var(--ink-deep); font-weight: 800; padding: 6px 18px;
+            border-radius: 999px; font-size: 1rem; box-shadow: 0 4px 0 var(--accent-dark), 0 8px 14px rgba(var(--navy), 0.25);
+        }
+        .profile-head .ttl { font-weight: 800; font-size: 1.15rem; }
+        .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+        .tile {
+            background: #fff; border-radius: 20px; padding: 14px 16px;
+            border-top: 5px solid var(--accent);
+            box-shadow: 0 8px 18px rgba(var(--navy), 0.22);
+        }
+        .tile .t-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; line-height: 1.3; min-height: 2.2em; }
+        .tile .t-value { font-size: 1.25rem; font-weight: 800; margin-top: 6px; color: var(--ink-deep); word-break: break-word; }
+        .tile .t-sub { font-size: 0.6em; font-weight: 600; color: var(--muted); white-space: nowrap; }
+        .updated-info { text-align: center; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: -4px 0 12px 0; }
+        .profile-error { text-align: center; font-weight: 700; color: var(--bad); padding: 10px; }
+
+        .table-container { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 16px; background: #fff; box-shadow: 0 6px 16px rgba(var(--navy), 0.18), inset 0 0 0 2px #BCD4EC; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: #fff; table-layout: fixed; }
+        th, td { text-align: center; vertical-align: middle; padding: 10px 8px; border-bottom: 1px solid #DCE8F4; word-wrap: break-word; overflow-wrap: break-word; white-space: normal; }
+        tbody tr:nth-child(even) { background: #F1F7FD; }
+        .col-desc, td.cell-desc { text-align: left !important; }
+        th { background-color: var(--head); color: var(--ink-deep); border-bottom: 3px solid var(--accent); font-weight: 800; font-size: 0.78rem; letter-spacing: 0.3px; }
+
+        .col-sku { width: 120px; }
+        .col-desc { width: 280px; }
+        .col-qty { width: 80px; }
+        .col-price { width: 130px; }
+        .col-val { width: 130px; }
+        .col-status { width: 110px; }
+        .col-misc { width: 100px; }
+
+        .status-aman { background-color: var(--ok); color: white; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+        .status-order { background-color: var(--bad); color: white; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
+        .badge-danger { background-color: #FBE3E5; color: var(--bad); padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
+        .summary { font-size: 1.05rem; margin-bottom: 16px; font-weight: 700; color: var(--primary-dark); text-align: center; }
+        .summary .big { font-size: 1.8rem; color: var(--primary-dark); background: var(--head); padding: 4px 16px; border-radius: 14px; }
+
+        @media only screen and (max-width: 600px) {
+            body { padding: 10px; }
+            .card { padding: 16px; border-radius: 20px; box-shadow: 0 10px 22px rgba(var(--navy), 0.26), 0 2px 0 rgba(var(--navy), 0.18); }
+            h2 { font-size: 1.3rem; }
+            label { font-size: 0.88rem; }
+            select, input[type="text"] { font-size: 0.85rem; padding: 11px 13px; margin-bottom: 14px; }
+            .btn-primary { font-size: 0.95rem; padding: 13px; }
+            .btn-secondary { font-size: 0.88rem; padding: 10px 14px; width: 100%; text-align: center; }
+            .profile-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .disclaimer { padding: 0 16px; }
+            .tile .t-value { font-size: 1.05rem; }
+            .tile .t-sub { font-size: 0.68em; }
+            table { font-size: 0.75rem; min-width: 650px; }
+            th, td { padding: 8px 5px; }
+            th { font-size: 0.72rem; }
+            .col-sku { width: 100px; }
+            .col-desc { width: 220px; }
+            .col-qty { width: 70px; }
+            .col-price { width: 110px; }
+            .col-val { width: 110px; }
+            .col-status { width: 90px; }
+            .col-misc { width: 85px; }
+        }
+
+        .pdf-mode { padding: 0 !important; margin: 0 !important; }
+        .pdf-mode table { font-size: 8.5px !important; line-height: 1.1 !important; width: 100% !important; table-layout: fixed !important; min-width: 100% !important; }
+        .pdf-mode th, .pdf-mode td { padding: 3px 4px !important; border: 1px solid #000 !important; word-wrap: break-word !important; }
+        .pdf-mode th { font-size: 8.5px !important; background-color: #D3E5F6 !important; -webkit-print-color-adjust: exact; }
+
+        .footer { text-align: center; margin-top: 20px; padding-bottom: 15px; }
+        .footer a { color: var(--muted); font-weight: 700; font-size: 0.85rem; text-decoration: none; transition: color 0.2s; }
+        .footer a:hover { color: var(--primary-dark); }
+
+        /* ---------- Analisa profil ---------- */
+        .analysis { margin-top: 22px; padding: 18px; border-radius: 20px; background: #fff; border-left: 6px solid var(--accent); box-shadow: 0 8px 20px rgba(var(--navy), 0.20); }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .st-chip { font-size: 0.75rem; font-weight: 800; padding: 5px 12px; border-radius: 999px; color: #fff; }
+        .st-ok { background: var(--ok); }
+        .st-warn { background: var(--warn); color: #3B2C0A; }
+        .st-bad { background: var(--bad); }
+        .st-info { background: var(--info); }
+        .st-na { background: #9AA5B5; }
+        .analysis-body p { margin: 0 0 10px 0; line-height: 1.65; font-size: 0.92rem; font-weight: 500; }
+        .analysis-body p:last-child { margin-bottom: 0; }
+        .disclaimer { max-width: 1100px; margin: -10px auto 0 auto; padding: 0 24px; text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+
+        /* ---------- Layar penuh (aman untuk notch) & login ---------- */
+        body { padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(20px, env(safe-area-inset-bottom)); padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+        .login-overlay { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(160deg, #E6F0FA 0%, #D9E8F6 100%); }
+        .login-overlay.show { display: flex; }
+        .login-card { width: 100%; max-width: 420px; margin: 0; }
+        .login-card p { text-align: center; color: var(--muted); font-weight: 600; font-size: 0.88rem; margin: -8px 0 18px 0; }
+        .login-card input[type="password"] { display: block; width: 100%; padding: 13px 16px; margin-bottom: 16px; border: 2px solid #BCD4EC; border-radius: 16px; font-size: 1rem; font-family: inherit; font-weight: 600; color: var(--ink); background: #fff; box-shadow: 0 4px 10px rgba(var(--navy), 0.10); outline: none; }
+        .login-card input[type="password"]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(47,211,160,0.35); }
+        .logout-link { background: none; border: none; font-family: inherit; font-weight: 700; font-size: 0.82rem; color: var(--muted); cursor: pointer; margin-bottom: 8px; text-decoration: underline; }
+        #appTitle { transition: opacity 0.4s; }
+        #appTitle.swap { opacity: 0; }
+        .btn-row { display: flex; gap: 10px; margin: 0 0 18px 0; }
+        .btn-row .btn-resume { flex: 1; margin: 0; width: auto !important; }
+        .store-block { margin: 0 0 14px 0; }
+        .store-block h3 { font-size: 0.95rem; margin: 6px 0 8px 0; color: var(--ink); }
+        .rnote { text-align: center; font-size: 0.74rem; color: var(--muted); margin: 0 0 8px 0; }
+        .resume-panel { margin: 0 0 22px 0; }
+        @media (max-width: 600px) {
+            .rtable { font-size: 0.7rem; min-width: 0 !important; }
+            .rtable th, .rtable td { padding: 8px 3px; }
+            .rtable th { font-size: 0.64rem; letter-spacing: 0; }
+        }
+        .rtable th.sortable { cursor: pointer; user-select: none; }
+        .rtable th.sortable:hover { filter: brightness(0.96); }
+        .rtable th.sorted { color: var(--ink-deep); background-color: #BFE9DC; }
+        .rtable td.left, .rtable th.left { text-align: left; }
+        #toastNotification {
+            visibility: hidden; min-width: 250px; background-color: var(--ink-deep); color: #fff;
+            text-align: center; border-radius: 14px; padding: 12px 18px; position: fixed; z-index: 1000;
+            left: 50%; bottom: 20px; transform: translateX(-50%) translateY(30px);
+            transition: visibility 0.3s, opacity 0.3s, transform 0.3s; opacity: 0;
+            font-size: 0.85rem; font-weight: 700; box-shadow: 0 10px 24px rgba(15,50,88,0.40);
+        }
+        #toastNotification.show { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <div class="login-overlay" id="loginOverlay">
+        <div class="card login-card">
+            <h2>Masuk<span class="dot">.</span></h2>
+            <p>Masukkan kode akses untuk membuka data.</p>
+            <form onsubmit="event.preventDefault(); doLogin();">
+                <input type="text" name="username" value="dashboard" autocomplete="username" hidden>
+                <input type="password" id="accessCode" autocomplete="current-password" placeholder="Kode akses">
+                <button class="btn-primary" id="loginBtn" type="submit">Masuk</button>
+            </form>
+            <div class="profile-error" id="loginMsg" style="margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <div class="card" id="inputCard">
+        <h2 id="appTitle">Dashboard Beli Putus<span class="dot">.</span></h2>
+        <div class="btn-row">
+            <button class="btn-secondary btn-resume" id="resumeBtn" onclick="toggleResume()">📋 Resume</button>
+            <button class="btn-secondary btn-resume" id="storeResumeBtn" onclick="toggleStoreResume()">🏬 Store Resume</button>
+        </div>
+        <div id="storeResumeCard" class="resume-panel" style="display: none;">
+            <div class="updated-info" id="storeResumeUpdated"></div>
+            <div id="storeResumeBody"></div>
+        </div>
+        <div id="resumeCard" class="resume-panel" style="display: none;">
+            <div class="updated-info" id="resumeUpdated"></div>
+            <div id="resumeBody"></div>
+        </div>
+
+
+        <label>1. Pilih Kode MD</label>
+        <select id="mdSelect" onchange="onMdChange()">
+            <option value="">Memuat daftar MD...</option>
+        </select>
+        <div id="loadStatus" class="load-status"></div>
+
+        <label>2. Analisa Keseluruhan (Pilih Perintah Umum)</label>
+        <select id="commandSelect" onchange="resetSkuSearch()">
+            <option value="">-- Pilih Perintah Umum --</option>
+            <option value="top10_harga">💎 1. Top 10 SKU Harga Jual Tertinggi</option>
+            <option value="in_transit_list">🚚 2. SKU Dalam Perjalanan</option>
+            <option value="on_order_list">📝 3. SKU Dalam Pemesanan</option>
+            <option value="sku_masuk_barang">📥 4. SKU Masuk Barang</option>
+            <option value="top_diskon">🏷️ 5. SKU Dengan Value Diskon Tertinggi</option>
+            <option value="pareto_updated">⭐ 6. SKU Pareto 80% Rev & Saldo Akhir</option>
+            <option value="segera_pesan">🚨 7. Order Segera SKU Ini</option>
+            <option value="overstock">📦 8. SKU Over Stock</option>
+            <option value="dead_stock">☠️ 9. SKU Dead Stock (Mengendap > 90 Hari)</option>
+            <option value="aging_profile">⏳ 10. Kelompok Umur SKU</option>
+            <option value="supplier_summary">🏭 11. Rekap Stok per Supplier (A-Z)</option>
+            <option value="total_inventory">🏬 12. Total Inventory MD</option>
+        </select>
+
+        <div class="search-container">
+            <label>🔍 3. Pencarian Spesifik Per SKU</label>
+            <input type="text" id="skuSearchInput" placeholder="Ketik Kode SKU di sini... (cth: SKU123)" oninput="resetGeneralSelect()" />
+
+            <label>Pilih Perintah SKU Spesifik:</label>
+            <select id="skuCommandSelect" oninput="resetGeneralSelect()">
+                <option value="">-- Pilih Informasi SKU --</option>
+                <option value="sku_masuk">1. Qty & Value Barang Masuk</option>
+                <option value="sku_terjual">2. Qty, Value Sold & % Kontribusi</option>
+                <option value="sku_saldo">3. Qty & Value Saldo Akhir</option>
+                <option value="sku_log_harga">4. Log Perubahan Harga</option>
+                <option value="sku_diskon">5. Value Diskon Hingga Saat Ini</option>
+                <option value="sku_dipesan">6. Qty & Value Ordered</option>
+                <option value="sku_dalam_perjalanan">7. Qty & Value Dalam Perjalanan</option>
+                <option value="sku_supplier">8. Nama Supplier</option>
+                <option value="sku_umur_90">9. Qty & Value Stok > 90 Hari + % Total</option>
+            </select>
+        </div>
+
+        <button class="btn-primary" onclick="processExcel()">Jalankan Analisa</button>
+    </div>
+
+    <!-- Profil singkat MD -->
+    <div class="card" id="profileCard" style="display: none;">
+        <div class="profile-head">
+            <span class="chip" id="profileCode">-</span>
+            <span class="ttl">Profil Singkat</span>
+        </div>
+        <div class="updated-info" id="dataUpdated"></div>
+        <div id="profileBody"></div>
+        <div class="analysis" id="analysisWrap" style="display: none;">
+            <div class="chip-row" id="analysisChips"></div>
+            <div class="analysis-body" id="analysisBody"></div>
+        </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display: none;">
+        <h2>📊 Hasil Analisa</h2>
+
+        <div style="text-align: center;">
+            <button class="btn-secondary download-btn" onclick="downloadPDF()">📄 Download PDF (Portrait)</button>
+        </div>
+
+        <div id="summaryText" class="summary"></div>
+
+        <div id="pdfArea" style="padding: 0; background: white;">
+            <div class="table-container" style="box-shadow: none;">
+                <table id="resultTable">
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="disclaimer" id="analysisSource" style="display: none;"></div>
+
+    <div class="footer">
+        <button class="logout-link" type="button" onclick="logout()">Keluar</button><br>
+        <a href="https://trakteer.id/olfmmbngqyn4xqpogn9f/tip" target="_blank" rel="noopener noreferrer">
+            Copyright @ 2026 - 2026 Bad in English
+        </a>
+    </div>
+
+    <div id="toastNotification">File berhasil dimuat! Silakan pilih perintah.</div>
+
+    <script>
+        let parsedSheet0 = [];
+        let parsedSheet1 = [];
+        let mdList = [];
+        let loadToken = 0;
+        let reportBpWorkbook = null;
+        let reportBpUpdated = null;
+
+        // ---------- Konfigurasi Profil (sheet DAILY, Report BP) ----------
+        const PROFILE_SHEET = 'DAILY';
+        const PROFILE_KEY_COL = 6;          // kolom G (indeks 0-based)
+        const PROFILE_ROW_START = 17;       // baris 17 (1-based)
+        const PROFILE_ROW_END = 31;         // baris 31 (1-based)
+        // Nilai Sales di Report BP dalam satuan juta (21.7 = Rp 21.700.000)
+        const RP_MULTIPLIER = 1000000;
+        const DAILY_PCT_SHEET = 'RESUME';
+        const DAILY_PCT_ROW = 40;           // baris 41 (0-based)
+        const DAILY_PCT_COL = 1;            // kolom B (0-based)
+        const PROFILE_FIELDS = [
+            { id: 'target',       label: 'Target Sales',                         col: 7,  type: 'rp'  }, // H
+            { id: 'growthTarget', label: 'Growth Target',                        col: 8,  type: 'pct' }, // I
+            { id: 'salesY',       label: 'Value Sales Kemarin',                  col: 9,  type: 'rp'  }, // J
+            { id: 'accumSales',   label: 'Akumulasi Sales s.d. Kemarin',         col: 10, type: 'rp'  }, // K
+            { id: 'achvY',        label: '% Achievement Kemarin',                col: 15, type: 'pct' }, // P
+            { id: 'achvAcc',      label: '% Akumulasi Achievement s.d. Kemarin', col: 16, type: 'pct', natId: 'achvNat',   natCol: 18, tip: 'Dalam kurung: pencapaian nasional' }, // Q (v S)
+            { id: 'growth',       label: '% Growth',                             col: 22, type: 'pct', natId: 'growthNat', natCol: 27, tip: 'Dalam kurung: growth nasional' },     // W (v AB)
+            { id: 'margin',       label: 'Margin s.d. Kemarin',                  col: 30, type: 'pct' }  // AE (selisih margin aktual vs plan)
+        ];
+        const PROFILE_MARGIN_PLAN_COL = 28; // AC: target margin (plan)
+        const PROFILE_MARGIN_ACT_COL = 29;  // AD: margin aktual
+
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            toast.innerText = message;
+            toast.className = "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3500);
+        }
+
+        function setLoadStatus(msg, isErr) {
+            const el = document.getElementById('loadStatus');
+            el.innerText = msg || '';
+            el.className = 'load-status' + (isErr ? ' err' : '');
+        }
+
+        function resetSkuSearch() {
+            document.getElementById('skuSearchInput').value = '';
+            document.getElementById('skuCommandSelect').value = '';
+        }
+
+        function resetGeneralSelect() {
+            document.getElementById('commandSelect').value = '';
+        }
+
+
+        // ---------- Sapaan ----------
+                function greetingWord(hour) {
+            if (hour < 11) return 'Selamat pagi';
+            if (hour < 15) return 'Selamat siang';
+            if (hour < 18) return 'Selamat sore';
+            return 'Selamat malam';
+        }
+        function wibHour(d) {
+            return (d.getUTCHours() + 7) % 24;
+        }
+        // Sapaan khas dunia kerja (tanpa nama); {w} = Selamat pagi/siang/sore/malam sesuai jam WIB
+        const GREETINGS = [
+            '{w}! 👋',
+            '{w}, semangat kerja! 💪',
+            '{w}, tim hebat!',
+            'Selamat bekerja! 💼',
+            'Siap kejar target hari ini? 🎯',
+            'Mari cek angka hari ini 📊',
+            'Kerja cerdas, hasil tuntas! ✅',
+            'Salam sukses! 🚀',
+            'Tetap semangat, target menanti! 🔥',
+            '{w}, mari kita bahas laporan ☕',
+            'Kolaborasi hebat, hasil maksimal! 🤝',
+            'Fokus, konsisten, capai target! ⭐'
+        ];
+        let lastGreeting = -1;
+        function pickGreeting(hour) {
+            let i;
+            do { i = Math.floor(Math.random() * GREETINGS.length); } while (GREETINGS.length > 1 && i === lastGreeting);
+            lastGreeting = i;
+            return GREETINGS[i].replace('{w}', greetingWord(hour));
+        }
+        // Judul dan sapaan bergantian setiap 5 detik
+        function showGreeting() {
+            const el = document.getElementById('appTitle');
+            if (!el) return;
+            const original = el.innerHTML;
+            const swap = (html, text, next) => {
+                el.classList.add('swap');
+                setTimeout(() => {
+                    if (text !== null) el.textContent = text; else el.innerHTML = html;
+                    el.classList.remove('swap');
+                    setTimeout(next, 5000);
+                }, 400);
+            };
+            const showTitle = () => swap(original, null, showHello);
+            const showHello = () => swap(null, pickGreeting(wibHour(new Date())), showTitle);
+            el.textContent = pickGreeting(wibHour(new Date()));
+            setTimeout(showTitle, 5000);
+        }
+
+        // ---------- Resume semua MD (sheet DAILY, kolom G baris 17-31, kode berawalan "M") ----------
+        const RESUME_COLS = [
+            { label: 'Kode MD',              col: 6,  type: 'code' },  // G
+            { label: 'Target (juta)',        col: 7,  type: 'juta' },  // H
+            { label: '% Achieve Harian',     col: 15, type: 'pct'  },  // P
+            { label: '% Achieve Akumulasi',  col: 16, type: 'pct'  },  // Q
+            { label: '% Kontribusi Divisi',  col: 11, type: 'frac' },  // L
+            { label: '% Kontribusi Toko',    col: 12, type: 'frac' },  // M
+            { label: '% Growth',             col: 22, type: 'pct'  }   // W
+        ];
+
+        function buildResumeRows() {
+            const sheetName = reportBpWorkbook.SheetNames.find(n => n.trim().toUpperCase() === PROFILE_SHEET);
+            if (!sheetName) return { error: `Sheet "${PROFILE_SHEET}" tidak ditemukan di Report BP.` };
+            const ws = reportBpWorkbook.Sheets[sheetName];
+            const rows = [];
+            for (let r = PROFILE_ROW_START - 1; r <= PROFILE_ROW_END - 1; r++) {
+                const cell = ws[XLSX.utils.encode_cell({ r: r, c: PROFILE_KEY_COL })];
+                const code = cell && cell.v !== undefined && cell.v !== null ? cell.v.toString().trim() : '';
+                if (!/^M/i.test(code)) continue;
+                rows.push({ code: code, order: r, vals: RESUME_COLS.slice(1).map(c => { const n = getCellNumber(ws, r, c.col); return n !== null && c.type === 'frac' ? n * 100 : n; }) });
+            }
+            return { rows: rows };
+        }
+
+        let resumeRows = [];
+        let resumeSort = { idx: -1, dir: 'asc' };    // idx = indeks nilai (0 = Target), -1 = urutan baris Report BP
+
+        function sortResume(idx) {
+            resumeSort = resumeSort.idx === idx
+                ? { idx: idx, dir: resumeSort.dir === 'desc' ? 'asc' : 'desc' }
+                : { idx: idx, dir: idx === -1 ? 'asc' : 'desc' };   // kode MD: urutan baris; angka: terbesar dulu
+            renderResumeTable();
+        }
+
+        function renderResumeTable() {
+            const body = document.getElementById('resumeBody');
+            let rows = resumeRows.slice();
+            const { idx, dir } = resumeSort;
+            rows.sort((x, y) => (idx === -1 && dir === 'desc') ? y.order - x.order : x.order - y.order);
+            if (idx >= 0) {
+                rows.sort((x, y) => {
+                    const a = x.vals[idx], b = y.vals[idx];
+                    if (!isNum(a) && !isNum(b)) return 0;
+                    if (!isNum(a)) return 1;          // sel kosong selalu di bawah
+                    if (!isNum(b)) return -1;
+                    return dir === 'desc' ? b - a : a - b;
+                });
+            }
+            const head = '<tr>' + RESUME_COLS.map((c, i) => {
+                if (i === 0) {
+                    const onC = resumeSort.idx === -1;
+                    return `<th class="left sortable${onC ? ' sorted' : ''}" onclick="sortResume(-1)" title="Klik untuk mengurutkan sesuai baris Report BP">${esc(c.label)}${onC ? (dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</th>`;
+                }
+                const on = resumeSort.idx === i - 1;
+                const arrow = on ? (dir === 'desc' ? ' ▼' : ' ▲') : ' ↕';
+                return `<th class="sortable${on ? ' sorted' : ''}" onclick="sortResume(${i - 1})" title="Klik untuk mengurutkan">${esc(c.label)}${arrow}</th>`;
+            }).join('') + '</tr>';
+            const bodyRows = rows.map(row => '<tr><td class="left"><b>' + esc(row.code) + '</b></td>' +
+                row.vals.map((n, i) => {
+                    const def = RESUME_COLS[i + 1];
+                    if (!isNum(n)) return '<td>-</td>';
+                    return '<td>' + (def.type === 'juta' ? n.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : formatPctProfile(n)) + '</td>';
+                }).join('') + '</tr>').join('');
+            body.innerHTML = '<div class="table-container"><table class="rtable" id="resumeTable"><thead>' + head + '</thead><tbody>' + bodyRows + '</tbody></table></div>';
+        }
+
+        async function toggleResume() {
+            const card = document.getElementById('resumeCard');
+            if (card.style.display === 'block') { card.style.display = 'none'; return; }
+            const body = document.getElementById('resumeBody');
+            card.style.display = 'block';
+            body.innerHTML = '<div class="load-status">⏳ Memuat resume...</div>';
+            try {
+                if (!reportBpWorkbook) {
+                    reportBpWorkbook = b64ToWorkbook(await callServer('getReportBpData'), true);
+                    reportBpUpdated = await callServer('getReportBpUpdated').catch(() => null);
+                }
+                const res = buildResumeRows();
+                if (res.error) { body.innerHTML = `<div class="profile-error">⚠️ ${esc(res.error)}</div>`; return; }
+                if (!res.rows.length) { body.innerHTML = `<div class="profile-error">⚠️ Tidak ada kode berawalan "M" di kolom G baris ${PROFILE_ROW_START}-${PROFILE_ROW_END}.</div>`; return; }
+                resumeRows = res.rows; resumeSort = { idx: -1, dir: 'asc' };
+                renderResumeTable();
+                const t = formatWib(reportBpUpdated);
+                document.getElementById('resumeUpdated').textContent = '🕒 Report BP terakhir diperbarui: ' + (t || 'tidak diketahui');
+            } catch (e) {
+                body.innerHTML = `<div class="profile-error">❌ ${esc(e.message)}</div>`;
+            }
+        }
+
+
+        // ---------- Store (sheet RESUME, Report BP) ----------
+        const DEPT_PREFIX = '__dept__:';
+        const DEPT_NAMES = { 'BELI PUTUS': 'Beli Putus', 'KONSINYASI': 'Konsinyasi', 'FASHION': 'Fashion' };
+        // Opsi dropdown: Beli Putus, Konsinyasi, dan Store (Store = baris FASHION)
+        const DEPT_OPTIONS = [['BELI PUTUS', 'Beli Putus'], ['KONSINYASI', 'Konsinyasi'], ['FASHION', 'Store']]
+            .map(o => '<option value="' + DEPT_PREFIX + o[0] + '">' + o[1] + '</option>').join('');
+        const DEPT_CHIPS = { 'BELI PUTUS': 'Beli Putus', 'KONSINYASI': 'Konsinyasi', 'FASHION': 'Store' };
+        const STORE_LABELS = ['BELI PUTUS', 'KONSINYASI', 'FASHION'];
+        const STORE_SCAN_ROWS = 300;
+        // kolom 0-based: B=1, C=2 ... J=9, L=11, P=15, Q=16, F=5
+        let storeMode = false;
+
+        function normLabel(v) { return v === undefined || v === null ? '' : String(v).replace(/\s+/g, ' ').trim().toUpperCase(); }
+        function cellAt(ws, r, c) { return ws[XLSX.utils.encode_cell({ r: r, c: c })] || null; }
+        function labelAt(ws, r) { const c = cellAt(ws, r, 1); return c ? normLabel(c.v) : ''; }
+        // Angka persen: sel berformat % di Excel menyimpan pecahan (x100); selain itu sudah satuan persen
+        function pctAt(ws, r, c) {
+            const n = getCellNumber(ws, r, c);
+            if (n === null) return null;
+            const cell = cellAt(ws, r, c);
+            return cell && typeof cell.z === 'string' && cell.z.indexOf('%') >= 0 ? n * 100 : n;
+        }
+        function storeSheet() {
+            if (!reportBpWorkbook) return { error: 'Report BP belum berhasil dimuat.' };
+            const name = reportBpWorkbook.SheetNames.find(n => n.trim().toUpperCase() === DAILY_PCT_SHEET);
+            if (!name) return { error: 'Sheet "' + DAILY_PCT_SHEET + '" tidak ditemukan di Report BP.' };
+            return { ws: reportBpWorkbook.Sheets[name] };
+        }
+        function juta(n) { return isNum(n) ? n.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '-'; }
+        function pctT(n) { return isNum(n) ? formatPctProfile(n) : '-'; }
+
+        function storeResumeData(ws) {
+            const rows = [], missing = [];
+            STORE_LABELS.forEach(label => {
+                let found = -1;
+                for (let r = 0; r < STORE_SCAN_ROWS; r++) { if (labelAt(ws, r) === label) { found = r; break; } }
+                if (found < 0) { missing.push(label); return; }
+                rows.push({
+                    label: label,
+                    target: getCellNumber(ws, found, 2), growth: pctAt(ws, found, 3),
+                    daily: getCellNumber(ws, found, 4), accum: getCellNumber(ws, found, 5),
+                    annual: getCellNumber(ws, found, 6),
+                    c1: pctAt(ws, found, 7), c2: pctAt(ws, found, 8)
+                });
+            });
+            return { rows: rows, missing: missing };
+        }
+
+        function renderStoreResume() {
+            const body = document.getElementById('storeResumeBody');
+            const sh = storeSheet();
+            if (sh.error) { body.innerHTML = '<div class="profile-error">⚠️ ' + esc(sh.error) + '</div>'; return; }
+            const d = storeResumeData(sh.ws);
+            let html = '';
+            if (d.missing.length) html += '<div class="profile-error">⚠️ Label tidak ditemukan di kolom B: ' + esc(d.missing.join(', ')) + '</div>';
+            if (d.rows.length) {
+                const head = '<tr><th class="left">Dept</th><th>Target (Growth)</th><th>Sales Harian (Akumulasi)</th><th>Sales Tahunan</th><th>Kontribusi Toko (Kontribusi Nasional)</th></tr>';
+                const trs = d.rows.map(r => '<tr>' +
+                    '<td class="left"><b>' + esc(DEPT_NAMES[r.label] || r.label) + '</b></td>' +
+                    '<td>' + juta(r.target) + ' (' + pctT(r.growth) + ')</td>' +
+                    '<td>' + juta(r.daily) + ' (' + juta(r.accum) + ')</td>' +
+                    '<td>' + juta(r.annual) + '</td>' +
+                    '<td>' + pctT(r.c1) + ' (' + pctT(r.c2) + ')</td></tr>').join('');
+                html += '<div class="rnote">Nilai Rupiah dalam juta.</div><div class="table-container"><table class="rtable" id="storeResumeTable"><thead>' + head + '</thead><tbody>' + trs + '</tbody></table></div>';
+            }
+            body.innerHTML = html;
+        }
+
+        async function toggleStoreResume() {
+            const card = document.getElementById('storeResumeCard');
+            if (card.style.display === 'block') { card.style.display = 'none'; return; }
+            document.getElementById('resumeCard').style.display = 'none';
+            const body = document.getElementById('storeResumeBody');
+            card.style.display = 'block';
+            body.innerHTML = '<div class="load-status">⏳ Memuat Store Resume...</div>';
+            try {
+                if (!reportBpWorkbook) {
+                    reportBpWorkbook = b64ToWorkbook(await callServer('getReportBpData'), true);
+                    reportBpUpdated = await callServer('getReportBpUpdated').catch(() => null);
+                }
+                renderStoreResume();
+                const t = formatWib(reportBpUpdated);
+                document.getElementById('storeResumeUpdated').textContent = '🕒 Report BP terakhir diperbarui: ' + (t || 'tidak diketahui');
+            } catch (e) {
+                body.innerHTML = '<div class="profile-error">❌ ' + esc(e.message) + '</div>';
+            }
+        }
+
+        // Profil departemen (Beli Putus, Konsinyasi, Store = Fashion): baris 16-18 dan 27-29 sheet RESUME
+        function readDeptProfile(label) {
+            const sh = storeSheet();
+            if (sh.error) return { error: sh.error };
+            const ws = sh.ws;
+            let i = -1;
+            for (let k = 0; k < 3; k++) { if (labelAt(ws, 15 + k) === label) { i = k; break; } }
+            if (i < 0) {
+                const anyLabel = [0, 1, 2].some(k => labelAt(ws, 15 + k) !== '');
+                if (anyLabel) return { error: 'Label ' + (DEPT_NAMES[label] || label) + ' tidak ditemukan di kolom B baris 16-18 sheet RESUME.' };
+                i = STORE_LABELS.indexOf(label);   // tanpa label: ikut urutan baris
+            }
+            const r1 = 15 + i, r2 = 26 + i;
+            const l2 = labelAt(ws, r2);
+            if (l2 && l2 !== label) return { error: 'Label baris ' + (r1 + 1) + ' (' + label + ') berbeda dengan baris ' + (r2 + 1) + ' (' + l2 + '). Data tidak ditampilkan agar tidak salah.' };
+            const ppCell = cellAt(ws, r2, 15);
+            return { d: {
+                target: getCellNumber(ws, r1, 2), growthT: pctAt(ws, r1, 3),
+                yestVal: getCellNumber(ws, r1, 4), yestPct: pctAt(ws, r1, 9),
+                accVal: getCellNumber(ws, r1, 5), accPct: pctAt(ws, r1, 11),
+                annual: getCellNumber(ws, r1, 6),
+                cStore: pctAt(ws, r1, 7), cNat: pctAt(ws, r1, 8),
+                marginAct: pctAt(ws, r1, 15), marginTgt: pctAt(ws, r1, 14),
+                growth: pctAt(ws, r2, 5), growthNat: pctAt(ws, r2, 11),
+                pp: pctAt(ws, r2, 15), ppNat: pctAt(ws, r2, 16),
+                ppIsPct: !!(ppCell && typeof ppCell.z === 'string' && ppCell.z.indexOf('%') >= 0)
+            } };
+        }
+
+        function renderStoreProfile(label) {
+            const card = document.getElementById('profileCard');
+            const body = document.getElementById('profileBody');
+            document.getElementById('profileCode').innerText = DEPT_CHIPS[label] || label;
+            card.style.display = 'block';
+            const res = readDeptProfile(label);
+            if (res.error) { body.innerHTML = '<div class="profile-error">⚠️ ' + esc(res.error) + '</div>'; return res; }
+            const c = res.d;
+            const sub = t => ' <span class="t-sub">' + t + '</span>';
+            const rp = n => isNum(n) ? formatRp(Math.round(n * RP_MULTIPLIER)) : '-';
+            const num1 = n => isNum(n) ? n.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '-';
+            const ppFmt = c.ppIsPct ? pctT : num1;
+            const tiles = [
+                tileHtml('Target Sales', rp(c.target)),
+                tileHtml('Growth Target', pctT(c.growthT)),
+                tileHtml('Value Sales Kemarin (% Sales)', rp(c.yestVal) + sub('(' + pctT(c.yestPct) + ')')),
+                tileHtml('Akumulasi Sales s.d. Kemarin (% Akumulasi)', rp(c.accVal) + sub('(' + pctT(c.accPct) + ')')),
+                tileHtml('Value Sales 2026', rp(c.annual)),
+                tileHtml('Kontribusi Toko (Kontribusi Nasional)', pctT(c.cStore) + sub('(v ' + pctT(c.cNat) + ')'), 'Dalam kurung: kontribusi nasional'),
+                tileHtml('Margin Aktual (Target Margin)', pctT(c.marginAct) + sub('(' + pctT(c.marginTgt) + ')'), 'Dalam kurung: target margin'),
+                tileHtml('% Growth', pctT(c.growth) + sub('(v ' + pctT(c.growthNat) + ')'), 'Dalam kurung: growth nasional'),
+                tileHtml('Price Point', ppFmt(c.pp) + sub('(v ' + ppFmt(c.ppNat) + ')'), 'Dalam kurung: price point nasional')
+            ];
+            body.innerHTML = '<div class="profile-grid">' + tiles.join('') + '</div>';
+            return res;
+        }
+
+        async function loadStore(token, label) {
+            setLoadStatus('⏳ Memuat data ' + (DEPT_CHIPS[label] || label) + '...');
+            try {
+                if (!reportBpWorkbook) {
+                    const b64 = await callServer('getReportBpData');
+                    if (token !== loadToken) return;
+                    reportBpWorkbook = b64ToWorkbook(b64, true);
+                    reportBpUpdated = await callServer('getReportBpUpdated').catch(() => null);
+                }
+                if (token !== loadToken) return;
+                const res = renderStoreProfile(label);
+                const t = formatWib(reportBpUpdated);
+                document.getElementById('dataUpdated').textContent = '🕒 Report BP terakhir diperbarui: ' + (t || 'tidak diketahui');
+                setLoadStatus(res.error ? '⚠️ Data tidak dapat ditampilkan' : '✅ Data ' + (DEPT_CHIPS[label] || label) + ' siap', !!res.error);
+            } catch (e) {
+                if (token !== loadToken) return;
+                setLoadStatus('❌ ' + e.message, true);
+            }
+        }
+
+        // ---------- Daftar MD dari folder Dashboard ----------
+        function initMdList() {
+            callServer('getMdList').then(function(list) {
+                mdList = list;
+                const sel = document.getElementById('mdSelect');
+                if (!list.length) {
+                    sel.innerHTML = '<option value="">(Tidak ada file MD di folder Dashboard)</option>' + DEPT_OPTIONS;
+                    return;
+                }
+                sel.innerHTML = '<option value="">-- Pilih Kode MD --</option>' + DEPT_OPTIONS +
+                    list.map(m => `<option value="${esc(m.id)}">${esc(m.code)}</option>`).join('');
+            }).catch(function(err) {
+                document.getElementById('mdSelect').innerHTML = '<option value="">(Gagal memuat daftar MD)</option>';
+                setLoadStatus('❌ ' + (err && err.message ? err.message : err), true);
+            });
+        }
+
+        function b64ToWorkbook(b64, keepFormat) {
+            return keepFormat ? XLSX.read(b64, { type: 'base64', cellNF: true }) : XLSX.read(b64, { type: 'base64' });
+        }
+
+        function parseMdWorkbook(workbook) {
+            const sheet0Name = workbook.SheetNames.find(n => n.toLowerCase() === "sheet0") || workbook.SheetNames[0];
+            const ws0 = workbook.Sheets[sheet0Name];
+            parsedSheet0 = ws0 ? XLSX.utils.sheet_to_json(ws0, {header: 1, defval: ""}) : [];
+
+            const sheet1Name = workbook.SheetNames.find(n => n.toLowerCase() === "sheet1") || workbook.SheetNames[1];
+            const ws1 = sheet1Name ? workbook.Sheets[sheet1Name] : null;
+            parsedSheet1 = ws1 ? XLSX.utils.sheet_to_json(ws1, {header: 1, defval: ""}) : [];
+
+            return `${sheet0Name}${sheet1Name ? ' & ' + sheet1Name : ''}`;
+        }
+
+        function clearResults() {
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('tableHead').innerHTML = '';
+            document.getElementById('tableBody').innerHTML = '';
+            document.getElementById('summaryText').innerHTML = '';
+        }
+
+        // ---------- Koneksi ke server data (Apps Script sebagai API pribadi) ----------
+        // Isi dengan URL aplikasi web Apps Script (berakhiran /exec)
+        const API_URL = 'https://script.google.com/macros/s/AKfycbxAIxb3Chk6jhIwOe0uDYXvVo-0tkCHaBRh-ZRV0wWXTo3IE2y0C2Xhl2os3nMtSST4/exec';
+        const TOKEN_KEY = 'dbp_token';
+
+        function getStoredToken() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
+        function setStoredToken(t) { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+
+        async function api(action, arg, withAuth) {
+            if (!/^https:\/\/script\.google\.com\//.test(API_URL)) throw new Error('URL server belum diisi di index.html (API_URL).');
+            const body = { action: action };
+            if (arg !== undefined) body.arg = arg;
+            if (withAuth !== false) body.token = getStoredToken();
+            let res;
+            try {
+                res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
+            } catch (e) {
+                throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet.');
+            }
+            let j;
+            try { j = await res.json(); } catch (e) { throw new Error('Server tidak merespons dengan benar.'); }
+            if (!j.ok) {
+                if (j.code === 'AUTH') { setStoredToken(null); showLogin(j.error); }
+                throw new Error(j.error || 'Terjadi kesalahan di server.');
+            }
+            return j.data;
+        }
+
+        function callServer(fnName, arg) { return api(fnName, arg); }
+
+        function showLogin(msg) {
+            document.getElementById('loginOverlay').classList.add('show');
+            document.getElementById('loginMsg').textContent = msg || '';
+            const inp = document.getElementById('accessCode'); inp.value = '';
+            setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+        }
+        function hideLogin() { document.getElementById('loginOverlay').classList.remove('show'); }
+
+        async function doLogin() {
+            const inp = document.getElementById('accessCode'), btn = document.getElementById('loginBtn'), msg = document.getElementById('loginMsg');
+            const code = inp.value;
+            if (!code) { msg.textContent = 'Kode akses wajib diisi.'; return; }
+            btn.disabled = true; msg.textContent = '';
+            try {
+                const token = await api('login', code, false);
+                setStoredToken(token);
+                inp.value = '';
+                hideLogin();
+                initMdList();
+            } catch (e) {
+                msg.textContent = e.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function logout() {
+            setStoredToken(null);
+            reportBpWorkbook = null;
+            parsedSheet0 = [];
+            window.location.reload();
+        }
+
+        async function onMdChange() {
+            const fileId = document.getElementById('mdSelect').value;
+            const token = ++loadToken;
+
+            parsedSheet0 = [];
+            parsedSheet1 = [];
+            clearResults();
+            resetSkuSearch();
+            resetGeneralSelect();
+            document.getElementById('profileCard').style.display = 'none';
+            document.getElementById('dataUpdated').textContent = '';
+            document.getElementById('analysisSource').style.display = 'none';
+
+            storeMode = fileId.indexOf(DEPT_PREFIX) === 0;
+            document.getElementById('analysisWrap').style.display = 'none';
+            if (!fileId) { setLoadStatus(''); return; }
+            if (storeMode) { await loadStore(token, fileId.slice(DEPT_PREFIX.length)); return; }
+
+            const md = mdList.find(m => m.id === fileId);
+            const code = md ? md.code : '';
+            setLoadStatus('⏳ Memuat data ' + code + '...');
+
+            try {
+                const mdPromise = callServer('getMdFileData', fileId);
+                const bpPromise = reportBpWorkbook ? Promise.resolve(null) : callServer('getReportBpData');
+                const mdTimePromise = callServer('getMdUpdated', fileId).catch(() => null);
+                const bpTimePromise = reportBpWorkbook ? Promise.resolve(reportBpUpdated) : callServer('getReportBpUpdated').catch(() => null);
+
+                const mdB64 = await mdPromise;
+                if (token !== loadToken) return;
+                const sheetInfo = parseMdWorkbook(b64ToWorkbook(mdB64));
+
+                let profileErr = null;
+                try {
+                    const bpB64 = await bpPromise;
+                    if (token !== loadToken) return;
+                    if (bpB64) reportBpWorkbook = b64ToWorkbook(bpB64, true);
+                } catch (e) {
+                    profileErr = e.message;
+                }
+
+                const mdTime = await mdTimePromise;
+                reportBpUpdated = await bpTimePromise;
+                if (token !== loadToken) return;
+                const comp = computeComposition();
+                const profileRes = renderProfile(code, profileErr, comp);
+                document.getElementById('dataUpdated').textContent = updatedText(mdTime, reportBpUpdated, !profileErr);
+                renderAnalysis(profileRes, comp, token);
+                setLoadStatus('✅ Data ' + code + ' siap (' + sheetInfo + ')');
+                showToast('✅ Berhasil memuat: ' + code);
+            } catch (e) {
+                if (token !== loadToken) return;
+                setLoadStatus('❌ ' + e.message, true);
+            }
+        }
+
+        // Keterangan waktu file terakhir diperbarui (zona WIB)
+        function formatWib(ms) {
+            if (typeof ms !== 'number' || !isFinite(ms)) return null;
+            return new Date(ms).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\./g, ':') + ' WIB';
+        }
+        function updatedText(mdMs, bpMs, bpOk) {
+            const md = formatWib(mdMs), bp = formatWib(bpMs);
+            const parts = [];
+            parts.push('Data MD terakhir diperbarui: ' + (md || 'tidak diketahui'));
+            if (bpOk) parts.push('Report BP: ' + (bp || 'tidak diketahui'));
+            return '🕒 ' + parts.join(' · ');
+        }
+
+        // ---------- Profil singkat ----------
+        function formatRp(val) { return 'Rp ' + val.toLocaleString('id-ID'); }
+        function formatPct(val) { return (val * 100).toFixed(2) + '%'; }
+
+        // ---------- Format angka profil ----------
+        // Nilai di Report BP sudah dalam satuan persen (61.5768 -> "61,6%"), jadi tidak dikali 100.
+        function r1(val) { const r = Number(val.toFixed(1)); return r === 0 ? 0 : r; }   // 1 desimal, tanpa -0
+        function fmt1(val) { return r1(val).toFixed(1).replace('.', ','); }
+        function formatPctProfile(val) { return fmt1(val) + '%'; }
+        function formatQty(n) { return Math.round(n).toLocaleString('id-ID') + 'pcs'; }
+        function signedPctText(val) { const r = r1(val); return (r > 0 ? '+' : '') + fmt1(r) + '%'; }
+        function poinText(val) { return fmt1(Math.abs(val)) + ' poin'; }
+        function isNum(v) { return typeof v === 'number' && isFinite(v); }
+        function esc(t) { return String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+
+        function getCellNumber(ws, rowIdx0, colIdx) {
+            const cell = ws[XLSX.utils.encode_cell({ r: rowIdx0, c: colIdx })];
+            if (!cell || cell.v === undefined || cell.v === null || cell.v === '') return null;
+            if (typeof cell.v === 'number') return cell.v;
+            const n = parseFloat(cell.v.toString().replace(/,/g, '').replace(/ /g, ''));
+            return isNaN(n) ? null : n;
+        }
+
+        // Membaca satu baris MD dari sheet DAILY. Mengembalikan {values} atau {error}.
+        function readProfile(code) {
+            if (!reportBpWorkbook) return { error: 'Report BP belum berhasil dimuat.' };
+
+            const sheetName = reportBpWorkbook.SheetNames.find(n => n.trim().toUpperCase() === PROFILE_SHEET);
+            if (!sheetName) return { error: `Sheet "${PROFILE_SHEET}" tidak ditemukan di Report BP.` };
+            const ws = reportBpWorkbook.Sheets[sheetName];
+
+            const matches = [];
+            for (let r = PROFILE_ROW_START - 1; r <= PROFILE_ROW_END - 1; r++) {
+                const cell = ws[XLSX.utils.encode_cell({ r: r, c: PROFILE_KEY_COL })];
+                const v = cell && cell.v !== undefined && cell.v !== null ? cell.v.toString().trim().toUpperCase() : '';
+                if (v === code.trim().toUpperCase()) matches.push(r);
+            }
+
+            if (matches.length === 0) {
+                return { error: `Kode ${code} tidak ditemukan di kolom G baris ${PROFILE_ROW_START}-${PROFILE_ROW_END} sheet ${PROFILE_SHEET}.` };
+            }
+            if (matches.length > 1) {
+                return { error: `Kode ${code} muncul ${matches.length}x di baris ${PROFILE_ROW_START}-${PROFILE_ROW_END} (baris ${matches.map(r => r + 1).join(', ')}). Data tidak ditampilkan agar tidak salah.` };
+            }
+
+            const rowIdx = matches[0];
+            const values = {};
+            PROFILE_FIELDS.forEach(f => {
+                values[f.id] = getCellNumber(ws, rowIdx, f.col);
+                if (f.natId) values[f.natId] = getCellNumber(ws, rowIdx, f.natCol);
+            });
+            values.marginPlan = getCellNumber(ws, rowIdx, PROFILE_MARGIN_PLAN_COL);
+            values.marginAct = getCellNumber(ws, rowIdx, PROFILE_MARGIN_ACT_COL);
+            // Persentase target harian: sel B41 sheet RESUME
+            const resName = reportBpWorkbook.SheetNames.find(n => n.trim().toUpperCase() === DAILY_PCT_SHEET);
+            values.dailyPct = resName ? getCellNumber(reportBpWorkbook.Sheets[resName], DAILY_PCT_ROW, DAILY_PCT_COL) : null;
+            return { values: values };
+        }
+
+        function tileHtml(label, value, tip) {
+            return `<div class="tile"${tip ? ` title="${esc(tip)}"` : ''}><div class="t-label">${label}</div><div class="t-value">${value}</div></div>`;
+        }
+
+        function renderProfile(code, preErr, comp) {
+            const card = document.getElementById('profileCard');
+            const body = document.getElementById('profileBody');
+            document.getElementById('profileCode').innerText = code;
+            card.style.display = 'block';
+
+            const res = preErr ? { error: preErr } : readProfile(code);
+            const tiles = [];
+            const sub = t => ` <span class="t-sub">${t}</span>`;
+            const withQty = (pct, qty) => isNum(pct) ? formatPctProfile(pct) + (isNum(qty) ? sub('(' + formatQty(qty) + ')') : '') : '-';
+            if (res.values) {
+                PROFILE_FIELDS.forEach(f => {
+                    const n = res.values[f.id];
+                    let text = '-';
+                    if (n !== null) text = f.type === 'rp' ? formatRp(Math.round(n * RP_MULTIPLIER)) : formatPctProfile(n);
+                    if (f.natId) {
+                        const nat = res.values[f.natId];
+                        text += sub('(v ' + (nat !== null ? formatPctProfile(nat) : '-') + ')');
+                    }
+                    tiles.push(tileHtml(f.label, text, f.tip || ''));
+                });
+            }
+            tiles.push(tileHtml('% Barang Laku', withQty(comp.laku, comp.lakuQty), 'Stok akhir SKU Pareto 80% dibanding total stok'));
+            tiles.push(tileHtml('% Barang Aging', withQty(comp.aging, comp.agingQty), 'Stok umur lebih dari 90 hari dibanding total stok'));
+
+            body.innerHTML = (res.error ? `<div class="profile-error">⚠️ ${esc(res.error)}</div>` : '') +
+                '<div class="profile-grid">' + tiles.join('') + '</div>';
+            return res;
+        }
+
+        // ---------- Status & aturan bisnis ----------
+        const LAKU_MIN = 70;    // % barang laku sehat jika >= 70
+        const AGING_MAX = 30;   // % barang aging sehat jika <= 30
+
+        // Margin (selisih terhadap plan): minus = di bawah plan, sesuai plan = 0,0 pada tampilan 1 desimal
+        function marginStateOf(diff) {
+            const r = r1(diff);
+            return r === 0 ? 'sesuai plan' : (r > 0 ? 'di atas plan' : 'minus');
+        }
+        function lakuStatusOf(v) {
+            if (!isNum(v)) return 'tidak tersedia';
+            return r1(v) >= LAKU_MIN ? 'sehat' : 'perlu perhatian';
+        }
+        function agingStatusOf(v) {
+            if (!isNum(v)) return 'tidak tersedia';
+            return r1(v) <= AGING_MAX ? 'sehat' : 'perlu perhatian';
+        }
+
+        // Arah promo (aturan Head Office):
+        //  margin di atas plan -> diskon. Diskon yang sudah berjalan dipertahankan untuk menambah % achieve sales,
+        //                         prioritas utama barang aging (berapa pun % aging). Diskon yang sudah berjalan pada
+        //                         barang aging boleh DITAMBAH bila diperlukan, yaitu jika pencapaian atau growth minus,
+        //                         atau barang aging di atas 30%.
+        //  margin sesuai plan  -> jalankan promo Head Office + buat konten produk atau siaran live
+        //  margin minus        -> hentikan diskon; hanya promo Head Office; buat konten produk atau siaran live
+        function promoKeyOf(marginState, addDiscount) {
+            if (marginState === 'minus') return 'minus_konten';
+            if (marginState === 'sesuai plan') return 'sesuai_plan_konten';
+            if (marginState === 'di atas plan') return addDiscount ? 'diskon_tambah' : 'diskon_pertahankan';
+            return 'margin_tidak_tersedia';
+        }
+
+        // Semua perbandingan memakai angka yang sudah dibulatkan 1 desimal, sama dengan yang tampil di layar.
+        function buildFacts(values, comp) {
+            const v = values || {};
+            const f = {};
+            f.salesOk = ['achvAcc', 'achvNat', 'growth', 'growthNat'].every(k => isNum(v[k]));
+            f.marginOk = isNum(v.margin);
+
+            if (f.salesOk) {
+                f.achvAcc = r1(v.achvAcc);
+                f.achvNat = r1(v.achvNat);
+                f.growth = r1(v.growth);
+                f.growthNat = r1(v.growthNat);
+                f.gapAchv = r1(f.achvAcc - f.achvNat);
+                f.gapGrowthNat = r1(f.growth - f.growthNat);
+                f.achvState = f.gapAchv > 0 ? 'tercapai' : (f.gapAchv === 0 ? 'sejajar' : 'belum');
+                f.growthState = (f.growth > 0 && f.gapGrowthNat > 0) ? 'tercapai' : 'belum';
+            }
+            f.marginMismatch = false;
+            if (f.marginOk) {
+                f.marginDiff = r1(v.margin);
+                f.marginState = marginStateOf(v.margin);
+                // Penjaga: selisih margin seharusnya = margin aktual - target margin
+                f.marginMismatch = isNum(v.marginAct) && isNum(v.marginPlan) &&
+                                   Math.abs((v.marginAct - v.marginPlan) - v.margin) > 0.15;
+            }
+            f.laku = isNum(comp.laku) ? r1(comp.laku) : null;
+            f.aging = isNum(comp.aging) ? r1(comp.aging) : null;
+            f.lakuStatus = lakuStatusOf(comp.laku);
+            f.agingStatus = agingStatusOf(comp.aging);
+
+            // Pemicu tambah diskon saat margin di atas plan: pencapaian atau growth minus, atau barang aging di atas batas.
+            // Pencapaian minus = di bawah nasional. Growth minus = negatif atau di bawah nasional.
+            f.achvKnown = isNum(v.achvAcc) && isNum(v.achvNat);
+            f.growthKnown = isNum(v.growth) && isNum(v.growthNat);
+            f.achvWeak = f.achvKnown && r1(r1(v.achvAcc) - r1(v.achvNat)) < 0;
+            f.growthWeak = f.growthKnown && (r1(v.growth) < 0 || r1(r1(v.growth) - r1(v.growthNat)) < 0);
+            f.salesWeak = f.achvWeak || f.growthWeak;
+            f.agingHigh = f.agingStatus === 'perlu perhatian';
+            f.addDiscount = f.agingHigh || f.salesWeak;
+            // Tidak ada pemicu, tetapi sebagian data belum ada, jadi "tidak perlu tambah" belum pasti
+            f.dataGap = !f.addDiscount && (!f.achvKnown || !f.growthKnown || f.agingStatus === 'tidak tersedia');
+
+            f.promoKey = f.marginOk ? promoKeyOf(f.marginState, f.addDiscount) : 'margin_tidak_tersedia';
+            return f;
+        }
+
+        const HO_RULE = 'Jalankan hanya lewat promo yang ditentukan Head Office; tidak ada diskon tambahan di luar itu.';
+        const STEP_RULE = 'Jika SKU barang aging sudah memiliki diskon saat ini, tambahkan diskonnya secara bertahap di weekdays. Di weekend, pertahankan diskon awal.';
+        const HO_ADD_RULE = 'Penambahan hanya pada diskon yang sudah berjalan dan tetap lewat promo yang ditentukan Head Office; tidak ada diskon baru di luar itu.';
+        const MD_NOTE = 'Pencapaian sales yang tinggi dari satu MD dapat menutupi kekurangan MD lain yang minus.';
+        const AGING_CMD = '(lihat perintah "SKU Dead Stock" dan "Kelompok Umur SKU")';
+
+        function joinReasons(list) {
+            return list.length > 1 ? list.slice(0, -1).join(', ') + ' serta ' + list[list.length - 1] : (list[0] || '');
+        }
+
+        // Alasan menambah diskon yang sudah berjalan
+        function addReasons(f) {
+            const r = [];
+            if (f.agingHigh) r.push(`barang aging ${formatPctProfile(f.aging)} (di atas ${AGING_MAX}%)`);
+            if (f.achvWeak) r.push('pencapaian sales di bawah nasional');
+            if (f.growthWeak) r.push('growth minus atau di bawah nasional');
+            return joinReasons(r);
+        }
+
+        // Plan kerja berbasis aturan (selalu tersedia; juga menjadi dasar dan cadangan untuk AI).
+        // Dua bagian: (1) ketersediaan barang laku, (2) promo sesuai margin.
+        function planAnalysis(f) {
+            const out = [];
+
+            // 1. Ketersediaan barang laku
+            let a = 'Pastikan ketersediaan barang laku: hubungi MD terkait dan ajukan repeat order untuk SKU Pareto yang stoknya menipis (lihat perintah "Order Segera SKU Ini"). Stok barang laku yang terjaga membuat sales lebih mudah naik.';
+            if (f.laku !== null) {
+                a += f.lakuStatus === 'sehat'
+                    ? ` Barang laku ${formatPctProfile(f.laku)} sudah sehat (minimal ${LAKU_MIN}%); pertahankan.`
+                    : ` Barang laku masih ${formatPctProfile(f.laku)} (minimal ${LAKU_MIN}%), jadi repeat order menjadi prioritas.`;
+            }
+            out.push(a);
+
+            // 2. Promo sesuai margin
+            let p;
+            if (f.promoKey === 'diskon_tambah') {
+                p = `Promo: margin di atas plan dan ${addReasons(f)}, jadi diskon yang sudah berjalan pada barang aging boleh ditambah bila diperlukan, memakai kelebihan margin ${AGING_CMD}. Pertahankan diskon yang sudah berjalan untuk menambah % achieve sales; prioritas utama tetap barang aging. ${f.agingHigh ? STEP_RULE + ' ' : ''}${HO_ADD_RULE} ${MD_NOTE}`;
+            } else if (f.promoKey === 'diskon_pertahankan') {
+                const agingClause = f.aging !== null ? `, meskipun barang aging ${formatPctProfile(f.aging)} belum melewati batas ${AGING_MAX}%` : '';
+                let gap;
+                if (f.dataGap) {
+                    const miss = [];
+                    if (!f.achvKnown) miss.push('pencapaian');
+                    if (!f.growthKnown) miss.push('growth');
+                    if (f.agingStatus === 'tidak tersedia') miss.push('barang aging');
+                    gap = `Penambahan diskon belum dapat dinilai karena data ${miss.join(', ')} belum tersedia.`;
+                } else {
+                    gap = 'Diskon yang sudah berjalan dipertahankan tanpa penambahan, karena pencapaian dan growth tidak minus serta barang aging dalam batas.';
+                }
+                p = `Promo: margin di atas plan, jadi pertahankan diskon yang sudah berjalan untuk menambah % achieve sales; prioritas utama tetap barang aging${agingClause} ${AGING_CMD}. ${gap} ${HO_RULE} ${MD_NOTE}`;
+            } else if (f.promoKey === 'minus_konten') {
+                p = 'Promo: margin minus, jadi hentikan diskon; hanya promo yang ditentukan Head Office yang boleh berjalan dan tidak ada diskon tambahan di luar itu. Bila promo Head Office berjalan, prioritaskan barang aging, bukan barang laku. Untuk menambah sales, buat konten produk atau siaran live di sosial media.';
+            } else if (f.promoKey === 'sesuai_plan_konten') {
+                p = 'Promo: margin tepat sesuai plan, jadi jalankan promo yang ditentukan Head Office dan buat konten produk atau siaran live di sosial media. Tidak ada diskon tambahan di luar promo Head Office.';
+            } else {
+                p = 'Promo: data margin belum tersedia sehingga arah promo belum dapat ditentukan.';
+            }
+            if (f.marginMismatch) p += ' Catatan: selisih margin di Report BP tidak sama dengan margin aktual dikurangi target margin; mohon periksa Report BP.';
+            out.push(p);
+            return out;
+        }
+
+        const RULE_LABEL = 'Plan otomatis · status dihitung sistem';
+
+        // ---------- Target harian & target pcs ----------
+        let targetParas = [];
+        const PRICE_COL_AU = 46;            // kolom AU Sheet0: harga untuk barang mahal
+
+        // Persentase B41: nilai <= 1 dibaca sebagai pecahan (format persen Excel), selain itu satuan persen
+        function dailyFraction(v) {
+            if (!isNum(v) || v <= 0) return null;
+            return v <= 1 ? v : v / 100;
+        }
+
+        // SKU barang laku: qty terjual (M) terbesar; harga = Gross (O) / qty terjual (M)
+        // SKU barang mahal: nilai kolom AT tertinggi; seri -> qty terjual terbanyak
+        function pickTargetSkus() {
+            const rows = parsedSheet0.slice(2).map(r => ({
+                sku: r[COL_S0.SKU] ? r[COL_S0.SKU].toString().trim() : '',
+                desc: r[COL_S0.DESC] ? r[COL_S0.DESC].toString().trim() : '-',
+                sold: parseNum(r[COL_S0.QTY_SOLD]),
+                gross: parseNum(r[COL_S0.GROSS_PRC]),
+                at: parseNum(r[PRICE_COL_AU])
+            })).filter(r => r.sku);
+            let laku = null, mahal = null;
+            rows.forEach(r => {
+                if (r.sold > 0 && r.gross > 0 && (!laku || r.sold > laku.sold)) laku = r;
+                if (r.at > 0 && (!mahal || r.at > mahal.at || (r.at === mahal.at && r.sold > mahal.sold))) mahal = r;
+            });
+            return { laku: laku, mahal: mahal };
+        }
+
+        function targetParagraphs(values) {
+            if (!values) return [];
+            const frac = dailyFraction(values.dailyPct);
+            if (frac === null) return ['Target harian belum dapat dihitung: persentase target harian (sel B41 sheet RESUME) belum tersedia.'];
+            if (!isNum(values.target) || !(values.target > 0)) return ['Target harian belum dapat dihitung: target sales MD belum tersedia.'];
+            const daily = frac * values.target * RP_MULTIPLIER;
+            const pick = pickTargetSkus();
+            const head = 'Target hari ini: ' + formatPctProfile(frac * 100) + ' (' + formatRp(Math.round(daily)) + ').';
+            const parts = [];
+            if (pick.laku) {
+                const price = pick.laku.gross / pick.laku.sold;
+                parts.push('jual barang laku ' + pick.laku.sku + '-' + pick.laku.desc + ' ' + Math.ceil(daily / price - 1e-9) + 'pcs');
+            }
+            if (pick.mahal) {
+                parts.push('jual barang mahal ' + pick.mahal.sku + '-' + pick.mahal.desc + ' ' + Math.ceil(daily / pick.mahal.at - 1e-9) + 'pcs');
+            }
+            const out = [head + (parts.length ? ' Kejar dengan ' + parts.join(', atau ') + '.' : ' Target pcs belum dapat dihitung karena data SKU belum tersedia.')];
+            return out;
+        }
+
+        // Teks analisa ditampilkan dalam tanda kutip
+        function showParagraphs(paragraphs) {
+            paragraphs = targetParas.concat(paragraphs);
+            const el = document.getElementById('analysisBody');
+            el.innerHTML = '';
+            paragraphs.forEach((txt, i) => {
+                const p = document.createElement('p');
+                p.textContent = (i === 0 ? '“' : '') + txt + (i === paragraphs.length - 1 ? '”' : '');
+                el.appendChild(p);
+            });
+        }
+
+        // Disclaimer di bagian bawah halaman (di atas footer), rata kiri
+        function setAnalysisSource(label, tip) {
+            const el = document.getElementById('analysisSource');
+            el.textContent = label || '';
+            el.title = tip || '';
+            el.style.display = label ? 'block' : 'none';
+        }
+
+        const ACHV_CHIP = { tercapai: ['Di atas nasional', 'st-ok'], sejajar: ['Sejajar nasional', 'st-info'], belum: ['Di bawah nasional', 'st-bad'] };
+        const GROWTH_CHIP = { tercapai: ['Positif & di atas nasional', 'st-ok'], belum: ['Belum tercapai', 'st-bad'] };
+        const MARGIN_CHIP = { 'sesuai plan': ['Sesuai plan', 'st-ok'], 'di atas plan': ['Di atas plan', 'st-info'], 'minus': ['Minus', 'st-bad'] };
+        const HEALTH_CHIP = { 'sehat': ['Sehat', 'st-ok'], 'perlu perhatian': ['Perlu perhatian', 'st-warn'], 'tidak tersedia': ['Belum tersedia', 'st-na'] };
+
+        function renderChips(f) {
+            const el = document.getElementById('analysisChips');
+            el.innerHTML = '';
+            const add = (label, def) => {
+                const s = document.createElement('span');
+                s.className = 'st-chip ' + def[1];
+                s.textContent = label + ': ' + def[0];
+                el.appendChild(s);
+            };
+            const NA = ['Belum tersedia', 'st-na'];
+            add('Pencapaian', f.salesOk ? ACHV_CHIP[f.achvState] : NA);
+            add('Growth', f.salesOk ? GROWTH_CHIP[f.growthState] : NA);
+            add('Margin', f.marginOk ? MARGIN_CHIP[f.marginState] : NA);
+            add('Barang laku', HEALTH_CHIP[f.lakuStatus]);
+            add('Barang aging', HEALTH_CHIP[f.agingStatus]);
+        }
+
+        function renderAnalysis(profileRes, comp, token) {
+            const f = buildFacts(profileRes && profileRes.values ? profileRes.values : {}, comp);
+            const basePlan = planAnalysis(f);
+            targetParas = targetParagraphs(profileRes && profileRes.values ? profileRes.values : null);
+            renderChips(f);
+            showParagraphs(basePlan);
+            setAnalysisSource(RULE_LABEL);
+            document.getElementById('analysisWrap').style.display = 'block';
+        }
+
+        // ---------- Analisa (tidak berubah) ----------
+        const COL_S0 = {
+            SKU: 0, DESC: 2, MASUK_QTY: 6, MASUK_VAL: 8, QTY_SOLD: 12, GROSS_PRC: 14,
+            STOCK: 15, VAL_STOCK: 17, PRICE_UP: 18, PRICE_DOWN: 19, DISCOUNT: 20,
+            ON_ORDER: 31, ON_ORDER_VAL: 33, IN_TRANSIT: 43, IN_TRANSIT_VAL: 45, SUPPLIER: 37, ACTIVE_SKU: 42
+        };
+
+        const COL_S1 = {
+            SKU: 0, AGE_30: 23, AGE_60: 25, AGE_90: 27, AGE_90P: 29, AGE_90P_VAL: 30
+        };
+
+        function parseNum(val) {
+            if (val === "" || val === null || val === undefined) return 0;
+            if (typeof val === 'number') return val;
+            let num = parseFloat(val.toString().replace(/,/g, '').replace(/ /g, ''));
+            return isNaN(num) ? 0 : num;
+        }
+
+        // ---------- Aturan Status & Plan ----------
+        // Status: Aman jika (Saldo + Ordered + Dalam Perjalanan) >= Qty Sold, selain itu Segera Order
+        function statusOrderRule(stock, onOrder, inTransit, qtySold) {
+            return (stock + onOrder + inTransit) < qtySold ? "Segera Order" : "Aman";
+        }
+        // Plan untuk SKU overstock (Saldo > 3x Sold):
+        //  - ada stok > 90 hari      -> Diskon Khusus
+        //  - tidak ada stok > 90 hari -> Tahan, pantau
+        //  - SKU tidak ada di Sheet1  -> Cek umur stok (data umur tidak tersedia)
+        function planOverstock(item) {
+            if (!item.hasAge) return "Cek umur stok";
+            return item.age90p > 0 ? "Diskon Khusus" : "Tahan, pantau";
+        }
+
+        function downloadPDF() {
+            const pdfArea = document.getElementById('pdfArea');
+            const inputCard = document.getElementById('inputCard');
+            const profileCard = document.getElementById('profileCard');
+            const resultCard = document.getElementById('resultCard');
+            const summaryText = document.getElementById('summaryText');
+            const downloadBtn = document.querySelector('.download-btn');
+            const h2Result = resultCard.querySelector('h2');
+            const profileWasShown = profileCard.style.display !== 'none';
+
+            inputCard.style.display = 'none';
+            profileCard.style.display = 'none';
+            if (h2Result) h2Result.style.display = 'none';
+            if (summaryText) summaryText.style.display = 'none';
+            if (downloadBtn) downloadBtn.style.display = 'none';
+
+            resultCard.style.padding = '0';
+            resultCard.style.boxShadow = 'none';
+
+            pdfArea.classList.add('pdf-mode');
+            showToast("⏳ Mengunduh PDF, mohon tunggu...");
+
+            const restore = () => {
+                inputCard.style.display = 'block';
+                if (profileWasShown) profileCard.style.display = 'block';
+                if (h2Result) h2Result.style.display = 'block';
+                if (summaryText) summaryText.style.display = 'block';
+                if (downloadBtn) downloadBtn.style.display = 'inline-block';
+                resultCard.style.padding = '24px';
+                resultCard.style.boxShadow = '';
+                pdfArea.classList.remove('pdf-mode');
+            };
+
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     `Laporan_Analisa_${new Date().toISOString().slice(0,10)}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, scrollY: 0 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(pdfArea).save().then(() => {
+                restore();
+                showToast("✅ Berhasil mengunduh PDF!");
+            }).catch(() => {
+                restore();
+            });
+        }
+
+        // Data per SKU dari Sheet0 + Sheet1 (dipakai oleh perintah analisa dan perhitungan komposisi stok)
+        function buildProcessed() {
+            let ageMap = {};
+            if (parsedSheet1.length >= 3) {
+                parsedSheet1.slice(2).forEach(row => {
+                    let sku = row[COL_S1.SKU] ? row[COL_S1.SKU].toString().trim() : "";
+                    if (sku) {
+                        ageMap[sku] = {
+                            age30: parseNum(row[COL_S1.AGE_30]),
+                            age60: parseNum(row[COL_S1.AGE_60]),
+                            age90: parseNum(row[COL_S1.AGE_90]),
+                            age90p: parseNum(row[COL_S1.AGE_90P])
+                        };
+                    }
+                });
+            }
+
+            let totalNetSalesAll = 0;
+
+            let processed = parsedSheet0.slice(2).map(row => {
+                let sku = row[COL_S0.SKU] ? row[COL_S0.SKU].toString().trim() : "";
+                let desc = row[COL_S0.DESC] ? row[COL_S0.DESC].toString().trim() : "-";
+                let skuMasuk = parseNum(row[COL_S0.MASUK_QTY]);
+                let gross = parseNum(row[COL_S0.GROSS_PRC]);
+                let disc = parseNum(row[COL_S0.DISCOUNT]);
+                let netValue = gross - disc;
+                let qtySold = parseNum(row[COL_S0.QTY_SOLD]);
+                let stock = parseNum(row[COL_S0.STOCK]);
+                let valStock = parseNum(row[COL_S0.VAL_STOCK]);
+                let onOrder = parseNum(row[COL_S0.ON_ORDER]);
+                let inTransit = parseNum(row[COL_S0.IN_TRANSIT]);
+
+                let pricePerQty = stock > 0 ? (valStock / stock) : 0;
+
+                let age30 = ageMap[sku] ? ageMap[sku].age30 : 0;
+                let age60 = ageMap[sku] ? ageMap[sku].age60 : 0;
+                let age90 = ageMap[sku] ? ageMap[sku].age90 : 0;
+                let age90p = ageMap[sku] ? ageMap[sku].age90p : 0;
+
+                let totalAvailability = stock + onOrder + inTransit;
+                let statusOrder = statusOrderRule(stock, onOrder, inTransit, qtySold);
+
+                totalNetSalesAll += (netValue > 0 ? netValue : 0);
+
+                return {
+                    sku: sku, desc: desc, skuMasuk: skuMasuk, pricePerQty: pricePerQty, disc: disc,
+                    qtySold: qtySold, netValue: netValue, stock: stock, onOrder: onOrder,
+                    inTransit: inTransit, statusOrder: statusOrder, age30: age30, age60: age60,
+                    age90: age90, age90p: age90p, hasAge: !!ageMap[sku]
+                };
+            }).filter(item => item.sku !== "");
+
+            processed.forEach(item => {
+                item.pctContribution = totalNetSalesAll > 0 ? (item.netValue / totalNetSalesAll) : 0;
+            });
+            return { processed: processed, totalNetSalesAll: totalNetSalesAll };
+        }
+
+        // SKU Pareto 80% (sama persis dengan perintah "SKU Pareto 80% Rev & Saldo Akhir")
+        function paretoSelect(list, totalNetSalesAll) {
+            const sorted = [...list].sort((a, b) => b.netValue - a.netValue);
+            const results = [];
+            let cumSales = 0;
+            for (let i = 0; i < sorted.length; i++) {
+                cumSales += sorted[i].netValue;
+                results.push(sorted[i]);
+                if (cumSales >= (totalNetSalesAll * 0.8)) break;
+            }
+            return results;
+        }
+
+        // % barang laku = stok akhir SKU Pareto 80% / total stok akhir (Sheet0 kolom Saldo)
+        // % barang aging = total qty stok > 90 hari (Sheet1) / total stok akhir (Sheet0 kolom Saldo)
+        function computeComposition() {
+            const out = { laku: null, aging: null, lakuQty: null, agingQty: null };
+            if (parsedSheet0.length < 3) return out;
+            const built = buildProcessed();
+            const totalStock = built.processed.reduce((sum, r) => sum + r.stock, 0);
+            if (!(totalStock > 0)) return out;
+
+            if (built.totalNetSalesAll > 0) {
+                const paretoStock = paretoSelect(built.processed, built.totalNetSalesAll).reduce((sum, r) => sum + r.stock, 0);
+                out.laku = paretoStock / totalStock * 100;
+                out.lakuQty = paretoStock;
+            }
+            if (parsedSheet1.length >= 3) {
+                let agingQty = 0;
+                parsedSheet1.slice(2).forEach(row => {
+                    const sku = row[COL_S1.SKU] ? row[COL_S1.SKU].toString().trim() : "";
+                    if (sku) agingQty += parseNum(row[COL_S1.AGE_90P]);
+                });
+                out.aging = agingQty / totalStock * 100;
+                out.agingQty = agingQty;
+            }
+            return out;
+        }
+
+        function processExcel() {
+            if (storeMode) {
+                showToast("ℹ️ Analisa SKU tidak tersedia untuk Store. Pilih kode MD.");
+                return;
+            }
+            if (parsedSheet0.length < 3) {
+                showToast("⚠️ Pilih kode MD dan tunggu data selesai dimuat!");
+                return;
+            }
+
+            const generalCommand = document.getElementById('commandSelect').value;
+            const searchSku = document.getElementById('skuSearchInput').value.trim().toUpperCase();
+            const skuCommand = document.getElementById('skuCommandSelect').value;
+
+            // PENCARIAN SKU SPESIFIK
+            if (searchSku !== "") {
+                if (!skuCommand) {
+                    showToast("⚠️ Pilih perintah SKU spesifik terlebih dahulu!");
+                    return;
+                }
+
+                let rowS0 = parsedSheet0.slice(2).find(r => r[COL_S0.SKU] && r[COL_S0.SKU].toString().trim().toUpperCase() === searchSku);
+                if (!rowS0) {
+                    showToast(`❌ SKU "${searchSku}" tidak ditemukan di Sheet0!`);
+                    return;
+                }
+
+                let rowS1 = parsedSheet1.slice(2).find(r => r[COL_S1.SKU] && r[COL_S1.SKU].toString().trim().toUpperCase() === searchSku);
+
+                let totalNetSalesAll = 0;
+                let totalStockAll = 0;
+                parsedSheet0.slice(2).forEach(r => {
+                    let gross = parseNum(r[COL_S0.GROSS_PRC]);
+                    let disc = parseNum(r[COL_S0.DISCOUNT]);
+                    let stock = parseNum(r[COL_S0.STOCK]);
+                    totalNetSalesAll += (gross - disc);
+                    totalStockAll += stock;
+                });
+
+                let skuCode = rowS0[COL_S0.SKU];
+                let desc = rowS0[COL_S0.DESC] || "-";
+
+                let stockQty = parseNum(rowS0[COL_S0.STOCK]);
+                let stockVal = parseNum(rowS0[COL_S0.VAL_STOCK]);
+                let pricePerQty = stockQty > 0 ? (stockVal / stockQty) : 0;
+
+                if (skuCommand === 'sku_masuk') {
+                    let qty = parseNum(rowS0[COL_S0.MASUK_QTY]);
+                    let val = parseNum(rowS0[COL_S0.MASUK_VAL]);
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, qty: qty, val: val}],
+                        `📥 Barang Masuk untuk SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Qty Masuk',cls:'col-qty'}, {name:'Value Masuk',cls:'col-val'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="font-weight:bold; color:var(--ok);">${r.qty}</td><td>${formatRp(r.val)}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_terjual') {
+                    let qty = parseNum(rowS0[COL_S0.QTY_SOLD]);
+                    let gross = parseNum(rowS0[COL_S0.GROSS_PRC]);
+                    let disc = parseNum(rowS0[COL_S0.DISCOUNT]);
+                    let netVal = gross - disc;
+                    let pct = totalNetSalesAll > 0 ? (netVal / totalNetSalesAll) : 0;
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, qty: qty, val: netVal, pct: pct}],
+                        `🛒 Penjualan untuk SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Qty Sold',cls:'col-qty'}, {name:'Value Sold',cls:'col-val'}, {name:'% Kontribusi',cls:'col-misc'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="font-weight:bold;">${r.qty}</td><td>${formatRp(r.val)}</td><td>${formatPct(r.pct)}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_saldo') {
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, qty: stockQty, val: stockVal}],
+                        `📦 Saldo Akhir Stok SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Qty Saldo',cls:'col-qty'}, {name:'Value Saldo',cls:'col-val'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="font-weight:bold; color:var(--info);">${r.qty}</td><td>${formatRp(r.val)}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_log_harga') {
+                    let naik = rowS0[COL_S0.PRICE_UP] || "-";
+                    let turun = rowS0[COL_S0.PRICE_DOWN] || "-";
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, naik: naik, turun: turun}],
+                        `📈 Log Perubahan Harga SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Harga Naik',cls:'col-misc'}, {name:'Harga Turun',cls:'col-misc'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="color:var(--ok); font-weight:bold;">${r.naik}</td><td style="color:var(--bad); font-weight:bold;">${r.turun}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_diskon') {
+                    let discVal = parseNum(rowS0[COL_S0.DISCOUNT]);
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, disc: discVal}],
+                        `🏷️ Value Diskon SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Value Diskon',cls:'col-val'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="font-weight:bold; color:var(--bad);">${formatRp(r.disc)}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_dipesan') {
+                    let qty = parseNum(rowS0[COL_S0.ON_ORDER]);
+                    let val = parseNum(rowS0[COL_S0.ON_ORDER_VAL]);
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, qty: qty, val: val}],
+                        `📝 Stok Ordered untuk SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Qty Ordered',cls:'col-qty'}, {name:'Value Ordered',cls:'col-val'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="font-weight:bold; color:var(--ok);">${r.qty}</td><td>${formatRp(r.val)}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_dalam_perjalanan') {
+                    let qty = parseNum(rowS0[COL_S0.IN_TRANSIT]);
+                    let val = parseNum(rowS0[COL_S0.IN_TRANSIT_VAL]);
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, qty: qty, val: val}],
+                        `🚚 Stok Dalam Perjalanan SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Qty In Transit',cls:'col-qty'}, {name:'Value In Transit',cls:'col-val'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="font-weight:bold; color:var(--info);">${r.qty}</td><td>${formatRp(r.val)}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_supplier') {
+                    let supp = rowS0[COL_S0.SUPPLIER] || "-";
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, supplier: supp}],
+                        `🏭 Supplier untuk SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Nama Supplier',cls:'col-val'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td style="font-weight:bold;">${r.supplier}</td>`
+                    );
+                }
+                else if (skuCommand === 'sku_umur_90') {
+                    let qty90 = rowS1 ? parseNum(rowS1[COL_S1.AGE_90P]) : 0;
+                    let val90 = rowS1 ? parseNum(rowS1[COL_S1.AGE_90P_VAL]) : 0;
+                    let pctStock = totalStockAll > 0 ? (qty90 / totalStockAll) : 0;
+                    renderTable([{sku: skuCode, desc: desc, pricePerQty: pricePerQty, qty: qty90, val: val90, pct: pctStock}],
+                        `☠️ Stok > 90 Hari untuk SKU: ${skuCode}`,
+                        [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Qty >90H',cls:'col-qty'}, {name:'Value >90H',cls:'col-val'}, {name:'% Total Stok',cls:'col-misc'}],
+                        (r) => `<td>${r.sku}</td><td class="cell-desc">${r.desc}</td><td>${formatRp(r.pricePerQty)}</td><td><span class="badge-danger">${r.qty} Pcs</span></td><td>${formatRp(r.val)}</td><td>${formatPct(r.pct)}</td>`
+                    );
+                }
+                return;
+            }
+
+            // PERINTAH UMUM
+            if (!generalCommand) {
+                showToast("⚠️ Pilih perintah umum atau ketik Kode SKU!");
+                return;
+            }
+
+            if (generalCommand === 'total_inventory') {
+                let totalQty = 0, totalVal = 0, skuWithStock = 0;
+                parsedSheet0.slice(2).forEach(r => {
+                    if (!(r[COL_S0.SKU] && r[COL_S0.SKU].toString().trim())) return;
+                    const q = parseNum(r[COL_S0.STOCK]);
+                    totalQty += q;
+                    totalVal += parseNum(r[COL_S0.VAL_STOCK]);
+                    if (q > 0) skuWithStock++;
+                });
+                let activeSku = '-';
+                for (let i = parsedSheet0.length - 1; i >= 0; i--) {
+                    const val = parsedSheet0[i][COL_S0.ACTIVE_SKU];
+                    if (val !== "" && val !== null && val !== undefined) { activeSku = val; break; }
+                }
+                const mdSel = document.getElementById('mdSelect');
+                const mdCode = mdSel && mdSel.selectedIndex >= 0 && mdSel.options[mdSel.selectedIndex] ? mdSel.options[mdSel.selectedIndex].text : '';
+                renderTable([{ q: totalQty, v: totalVal, n: skuWithStock, a: activeSku }], `🏬 Total Inventory ${mdCode}`,
+                    [{name:'SKU Aktif',cls:'col-qty'}, {name:'Total Saldo (Qty)',cls:'col-qty'}, {name:'Total Value Saldo',cls:'col-val'}, {name:'Jumlah SKU Bersaldo',cls:'col-qty'}],
+                    (row) => `<td style="font-weight:bold;">${row.a}</td><td style="font-weight:bold;">${Math.round(row.q).toLocaleString('id-ID')} Pcs</td><td style="font-weight:bold;">${formatRp(Math.round(row.v))}</td><td>${row.n.toLocaleString('id-ID')} SKU</td>`
+                );
+                return;
+            }
+
+            const built = buildProcessed();
+            const processed = built.processed;
+            const totalNetSalesAll = built.totalNetSalesAll;
+
+            if (generalCommand === 'top10_harga') {
+                let results = [...processed].sort((a, b) => b.pricePerQty - a.pricePerQty).slice(0, 10);
+                renderTable(results, `💎 Top 10 SKU Harga Jual Per Qty Tertinggi`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Sold',cls:'col-qty'}, {name:'Saldo',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td>${row.qtySold}</td><td>${row.stock}</td>`
+                );
+            }
+            else if (generalCommand === 'in_transit_list') {
+                let results = processed.filter(item => item.inTransit > 0).sort((a, b) => b.inTransit - a.inTransit);
+                renderTable(results, `🚚 ${results.length} SKU Memiliki Stok Dalam Perjalanan`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'In Transit',cls:'col-qty'}, {name:'Saldo',cls:'col-qty'}, {name:'Sold',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td style="font-weight:bold; color:var(--info);">${row.inTransit}</td><td>${row.stock}</td><td>${row.qtySold}</td>`
+                );
+            }
+            else if (generalCommand === 'on_order_list') {
+                let results = processed.filter(item => item.onOrder > 0).sort((a, b) => b.onOrder - a.onOrder);
+                renderTable(results, `📝 ${results.length} SKU Memiliki Stok Ordered`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Ordered',cls:'col-qty'}, {name:'Saldo',cls:'col-qty'}, {name:'Sold',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td style="font-weight:bold; color:var(--ok);">${row.onOrder}</td><td>${row.stock}</td><td>${row.qtySold}</td>`
+                );
+            }
+            else if (generalCommand === 'sku_masuk_barang') {
+                let results = processed.filter(item => item.skuMasuk > 0).sort((a, b) => b.skuMasuk - a.skuMasuk);
+                renderTable(results, `📥 ${results.length} SKU Masuk Barang`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Qty Masuk',cls:'col-qty'}, {name:'Saldo',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td style="font-weight:bold; color:var(--ok);">${row.skuMasuk}</td><td>${row.stock}</td>`
+                );
+            }
+            else if (generalCommand === 'top_diskon') {
+                let results = processed.filter(item => item.disc > 0).sort((a, b) => b.disc - a.disc).slice(0, 10);
+                renderTable(results, `🏷️ Top 10 SKU Value Diskon Tertinggi`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Value Diskon',cls:'col-val'}, {name:'Sold',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td style="font-weight:bold; color:var(--bad);">${formatRp(row.disc)}</td><td>${row.qtySold}</td>`
+                );
+            }
+            else if (generalCommand === 'pareto_updated') {
+                let results = paretoSelect(processed, totalNetSalesAll);
+                renderTable(results, `⭐ ${results.length} SKU Pareto (80% Omzet)`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Nett Value',cls:'col-val'}, {name:'% Kontribusi',cls:'col-misc'}, {name:'Saldo',cls:'col-qty'}, {name:'Status',cls:'col-status'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td>${formatRp(row.netValue)}</td><td>${formatPct(row.pctContribution)}</td><td>${row.stock}</td><td><span class="${row.statusOrder === 'Aman' ? 'status-aman' : 'status-order'}">${row.statusOrder}</span></td>`
+                );
+            }
+            else if (generalCommand === 'segera_pesan') {
+                let results = processed.filter(item => item.statusOrder === "Segera Order" && item.qtySold > 0)
+                                       .sort((a, b) => b.pctContribution - a.pctContribution);
+                renderTable(results, `🚨 Darurat Restock! ${results.length} SKU Butuh Order`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Sold',cls:'col-qty'}, {name:'% Kontrib',cls:'col-misc'}, {name:'Saldo',cls:'col-qty'}, {name:'Ordered',cls:'col-qty'}, {name:'Transit',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td>${row.qtySold}</td><td>${formatPct(row.pctContribution)}</td><td style="color:var(--bad); font-weight:bold;">${row.stock}</td><td>${row.onOrder}</td><td>${row.inTransit}</td>`
+                );
+            }
+            else if (generalCommand === 'overstock') {
+                let results = processed.filter(item => item.stock > (item.qtySold * 3) && item.stock > 0)
+                                       .sort((a, b) => b.stock - a.stock);
+                renderTable(results, `📦 ${results.length} SKU Overstock (>3x Sold)`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Sold',cls:'col-qty'}, {name:'Saldo',cls:'col-qty'}, {name:'Plan',cls:'col-status'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td>${row.qtySold}</td><td style="font-weight:bold; color:var(--info);">${row.stock}</td><td style="font-weight:bold;">${planOverstock(row)}</td>`
+                );
+            }
+            else if (generalCommand === 'dead_stock') {
+                let results = processed.filter(item => item.age90p > 0).sort((a, b) => b.age90p - a.age90p);
+                renderTable(results, `☠️ DEAD STOCK! ${results.length} SKU (>90 Hari)`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Saldo',cls:'col-qty'}, {name:'Qty >90H',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td>${row.stock}</td><td><span class="badge-danger">${row.age90p} Pcs</span></td>`
+                );
+            }
+            else if (generalCommand === 'aging_profile') {
+                let results = processed.filter(item => item.stock > (item.qtySold * 2) && item.stock > 0)
+                                       .sort((a, b) => b.stock - a.stock).slice(0, 50);
+                renderTable(results, `⏳ Kelompok Umur SKU Top 50 Overstock`,
+                    [{name:'SKU',cls:'col-sku'}, {name:'Deskripsi Produk',cls:'col-desc'}, {name:'Harga Jual/Qty',cls:'col-price'}, {name:'Saldo',cls:'col-qty'}, {name:'0-30H',cls:'col-qty'}, {name:'31-60H',cls:'col-qty'}, {name:'61-90H',cls:'col-qty'}, {name:'>90H',cls:'col-qty'}],
+                    (row) => `<td>${row.sku}</td><td class="cell-desc">${row.desc}</td><td>${formatRp(row.pricePerQty)}</td><td style="font-weight:bold;">${row.stock}</td><td style="background-color: #dcfce7;">${row.age30}</td><td style="background-color: #fef08a;">${row.age60}</td><td style="background-color: #fed7aa;">${row.age90}</td><td style="background-color: #fecaca; font-weight:bold;">${row.age90p}</td>`
+                );
+            }
+            else if (generalCommand === 'supplier_summary') {
+                let supplierMap = {};
+
+                processed.forEach(item => {
+                    let rowS0 = parsedSheet0.slice(2).find(r => r[COL_S0.SKU] && r[COL_S0.SKU].toString().trim() === item.sku);
+                    let supplierName = (rowS0 && rowS0[COL_S0.SUPPLIER] && rowS0[COL_S0.SUPPLIER].toString().trim())
+                                       ? rowS0[COL_S0.SUPPLIER].toString().trim()
+                                       : "Tanpa Supplier / Unknown";
+
+                    if (!supplierMap[supplierName]) {
+                        supplierMap[supplierName] = {
+                            supplier: supplierName,
+                            totalStock: 0,
+                            totalSold: 0,
+                            totalOrdered: 0,
+                            totalGIT: 0,
+                            totalAge90p: 0
+                        };
+                    }
+
+                    supplierMap[supplierName].totalStock += item.stock;
+                    supplierMap[supplierName].totalSold += item.qtySold;
+                    supplierMap[supplierName].totalOrdered += item.onOrder;
+                    supplierMap[supplierName].totalGIT += item.inTransit;
+                    supplierMap[supplierName].totalAge90p += item.age90p;
+                });
+
+                let results = Object.values(supplierMap).sort((a, b) =>
+                    a.supplier.localeCompare(b.supplier, undefined, { sensitivity: 'base' })
+                );
+
+                renderTable(results, `🏭 Rekapitulasi Stok ${results.length} Supplier (Urut A-Z)`,
+                    [
+                        {name:'Nama Supplier', cls:'col-desc'},
+                        {name:'Saldo', cls:'col-qty'},
+                        {name:'Sold', cls:'col-qty'},
+                        {name:'Ordered', cls:'col-qty'},
+                        {name:'GIT', cls:'col-qty'},
+                        {name:'>90 Hari', cls:'col-qty'}
+                    ],
+                    (row) => `<td class="cell-desc" style="font-weight:bold;">${row.supplier}</td>` +
+                             `<td>${row.totalStock} Pcs</td>` +
+                             `<td>${row.totalSold} Pcs</td>` +
+                             `<td style="color:var(--ok); font-weight:bold;">${row.totalOrdered} Pcs</td>` +
+                             `<td style="color:var(--info); font-weight:bold;">${row.totalGIT} Pcs</td>` +
+                             `<td><span class="badge-danger">${row.totalAge90p} Pcs</span></td>`
+                );
+            }
+        }
+
+        function renderTable(dataArray, summaryMsg, headers, rowTemplateFunc) {
+            document.getElementById('resultCard').style.display = 'block';
+            document.getElementById('summaryText').innerText = summaryMsg;
+            document.getElementById('tableHead').innerHTML = headers.length > 0 ? '<tr>' + headers.map(h => `<th class="${h.cls}">${h.name}</th>`).join('') + '</tr>' : '';
+            document.getElementById('tableBody').innerHTML = dataArray.map(row => `<tr>${rowTemplateFunc(row)}</tr>`).join('');
+        }
+
+        showGreeting();
+        if (getStoredToken()) { initMdList(); } else { showLogin(''); }
+
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            const regSw = () => navigator.serviceWorker.register('./sw.js').catch(() => {});
+            if (document.readyState === 'complete') regSw(); else window.addEventListener('load', regSw);
+        }
+    </script>
+</body>
+</html>
